@@ -90,6 +90,10 @@ def alert(subject, text):
 
 
 def main():
+    if os.environ.get("TEST_ALERT") == "true":
+        alert("LCSC watcher: test alert", "If you can read this, alerts work. You'll get a message like this when the "
+              f"{TARGET_DATE} Car Track Day is posted.\nCalendar: {BASE}/#events-adults")
+        return 3
     start = time.time()
     fails = 0
     broken_alerted = False
