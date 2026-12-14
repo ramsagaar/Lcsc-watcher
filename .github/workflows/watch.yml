@@ -1,0 +1,38 @@
+name: LCSC track day watcher
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # starts a new watcher if none is running/queued
+  workflow_dispatch: {}
+
+# Only one watcher at a time; a scheduled run waits in the queue and takes over
+# when the current one ends, so polling is near-continuous.
+concurrency:
+  group: lcsc-watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Poll every 60s for ~5h40m
+        env:
+          TARGET_DATE: "2026-12-20"
+          EVENT_IDS: "2"
+          INTERVAL: "60"
+          MAX_RUNTIME: "20400"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          ALERT_EMAIL_TO: ${{ secrets.ALERT_EMAIL_TO }}
+        run: |
+          set +e
+          python3 watch.py
+          rc=$?
+          if [ $rc -eq 3 ]; then exit 0; fi          # nothing yet, normal
+          if [ $rc -eq 0 ]; then echo "::error::DEC 20 SLOT IS OPEN - go register"; fi
+          exit 1   # found or broken -> run fails -> GitHub emails you too
